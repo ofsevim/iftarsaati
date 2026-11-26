@@ -60,4 +60,20 @@ describe("offline prayer data", () => {
     const cached = JSON.parse(localStorage.getItem("daily_İstanbul_09-10-2026") || "null");
     expect(cached?.data.Maghrib).toBe("18:00");
   });
+
+  it("omits hijri metadata instead of producing NaN when hijri data is missing", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ data: [{
+        date: {
+          gregorian: { year: "2026", month: { number: 10 }, day: "10" },
+        },
+        timings: Object.fromEntries(Object.entries(times).map(([key, value]) => [key, `${value} (+03)`])),
+      }] }),
+    }));
+
+    const days = await fetchMonthlyPrayerTimes(city, new Date(2026, 9, 10), new Date(2026, 9, 10));
+    expect(days).toHaveLength(1);
+    expect(days[0].hijri).toBeUndefined();
+  });
 });

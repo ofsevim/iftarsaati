@@ -136,4 +136,22 @@ describe("prayer display", () => {
     });
     expect(screen.getByTestId("ramadan-period")).toHaveTextContent("no period");
   });
+
+  it("resets stale Maghrib celebration state when switching to a city whose times fail to load", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 10, 20, 18, 2));
+    api.fetchPrayerTimes.mockImplementation((city: { name: string }) =>
+      city.name === "İstanbul" ? Promise.resolve(times("18:00")) : Promise.resolve(null),
+    );
+
+    render(<Index />);
+    await act(async () => {});
+    expect(screen.getByText("Akşam Vakti Girdi 🌙")).toBeInTheDocument();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Ankara" }));
+    });
+    expect(screen.queryByText("Akşam Vakti Girdi 🌙")).not.toBeInTheDocument();
+    expect(screen.getByText("Vakit verileri şu an alınamadı.")).toBeInTheDocument();
+  });
 });

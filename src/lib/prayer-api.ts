@@ -331,18 +331,22 @@ export async function fetchMonthlyPrayerTimes(
         if (!times) continue;
 
         const hijriRaw = (dayData?.date as Record<string, unknown> | undefined)?.hijri as Record<string, unknown> | undefined;
-        const hijriMonthObj = hijriRaw?.month as Record<string, unknown> | undefined;
+        const hijriInfo = extractHijriInfo(hijriRaw);
 
         results.push({
           dateKey: parsedDate.dateKey,
           dateLabel: parsedDate.dateLabel,
           times,
-          hijri: {
-            year: Number(hijriRaw?.year),
-            monthNumber: Number(hijriMonthObj?.number),
-            monthName: String(hijriMonthObj?.en ?? ""),
-            day: Number(hijriRaw?.day),
-          },
+          ...(hijriInfo
+            ? {
+                hijri: {
+                  year: hijriInfo.year,
+                  monthNumber: hijriInfo.monthNumber,
+                  monthName: hijriInfo.monthName,
+                  day: hijriInfo.day,
+                },
+              }
+            : {}),
         });
       }
     } catch (e) {

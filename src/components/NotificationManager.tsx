@@ -495,14 +495,18 @@ const NotificationManager = ({ prayerTimes, city, isRamadan }: NotificationManag
         }
       } else {
         try {
-          if (Notification.permission === "default") {
+          const currentPermission = Notification.permission;
+          if (currentPermission === "default") {
             const result = await Notification.requestPermission();
             setPermission(result);
             if (result !== "granted") {
               return;
             }
-          } else if (Notification.permission === "denied") {
-            return;
+          } else {
+            setPermission(currentPermission);
+            if (currentPermission !== "granted") {
+              return;
+            }
           }
         } catch {
           return;

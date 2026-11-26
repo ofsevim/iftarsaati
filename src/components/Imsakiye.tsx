@@ -161,78 +161,82 @@ const Imsakiye = ({ city, period: propPeriod, loading: propLoading, todayKey }: 
                 </tr>
               </thead>
             <tbody>
-              {days.map((day: DailyPrayerTimes, i) => {
-                const isToday = day.dateKey === todayStr;
-                const isKadirGecesi = day.dateKey === period.kadirDateKey;
-                const isBayram = day.dateKey === period.bayramDateKey;
+              {(() => {
+                let ramadanDayNumber = 0;
+                return days.map((day: DailyPrayerTimes, i) => {
+                  const isToday = day.dateKey === todayStr;
+                  const isKadirGecesi = day.dateKey === period.kadirDateKey;
+                  const isBayram = day.dateKey === period.bayramDateKey;
+                  const dayOrder = isBayram ? 0 : ++ramadanDayNumber;
 
-                const rowColor = isKadirGecesi
-                  ? "bg-occasion print:bg-purple-50"
-                  : isToday || isBayram
-                    ? "bg-selection print:bg-amber-50"
-                    : i % 2 === 0
-                      ? "bg-card print:bg-white"
-                      : "bg-muted print:bg-gray-50";
+                  const rowColor = isKadirGecesi
+                    ? "bg-occasion print:bg-purple-50"
+                    : isToday || isBayram
+                      ? "bg-selection print:bg-amber-50"
+                      : i % 2 === 0
+                        ? "bg-card print:bg-white"
+                        : "bg-muted print:bg-gray-50";
 
-                const labelColor = isToday
-                  ? "text-gold print:text-black print:font-bold"
-                  : isKadirGecesi
-                    ? "text-occasion-foreground print:text-black print:font-semibold"
-                    : "text-cream-muted print:text-gray-700";
-                const cellColor = isBayram
-                  ? "text-gold font-bold print:text-black"
-                  : isToday
-                    ? "text-gold font-semibold print:text-black"
-                    : "text-cream print:text-black";
+                  const labelColor = isToday
+                    ? "text-gold print:text-black print:font-bold"
+                    : isKadirGecesi
+                      ? "text-occasion-foreground print:text-black print:font-semibold"
+                      : "text-cream-muted print:text-gray-700";
+                  const cellColor = isBayram
+                    ? "text-gold font-bold print:text-black"
+                    : isToday
+                      ? "text-gold font-semibold print:text-black"
+                      : "text-cream print:text-black";
 
-                return (
-                  <tr
-                    key={day.dateKey}
-                    className={`border-b print:border-gray-200 ${rowColor}`}
-                  >
-                    {isBayram ? (
-                      <td colSpan={8} className="py-3 text-center">
-                        <div className="sticky left-0 max-w-[calc(100vw-var(--page-left)-var(--page-right)-2px)] sm:static sm:max-w-none print:static print:max-w-none px-3 flex flex-col md:flex-row items-center justify-center gap-2 md:gap-6">
-                          <div className="flex items-center gap-2.5 text-gold-light print:text-black font-display font-bold text-base md:text-xl">
-                            <Candy className="size-5 md:size-6 shrink-0" aria-hidden="true" />
-                            <span>{day.dateLabel} {getDayName(day.dateKey)} - Ramazan Bayramı</span>
-                          </div>
-                          <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-gold/10 print:bg-transparent border border-gold/40 print:border-gray-400 rounded-full">
-                            <span className="text-gold print:text-black font-bold text-sm md:text-base">
-                              Bayram Namazı: {calculateBayramTime(day.times.Sunrise)}
-                            </span>
-                          </div>
-                        </div>
-                      </td>
-                    ) : (
-                      <>
-                        <td className={`calendar-sticky sticky print:static left-0 print:left-auto z-10 print:z-auto px-2 md:px-3 py-1.5 md:py-2.5 font-semibold ${labelColor} w-10 min-w-[2.5rem]`}>
-                          {String(i + 1)}
-                        </td>
-                        <th scope="row" className={`calendar-sticky sticky print:static left-10 print:left-auto z-10 print:z-auto px-2 md:px-3 py-2 md:py-2.5 text-left font-medium border-r print:border-gray-300 ${labelColor}`}>
-                          <div className="flex flex-col items-start leading-tight">
-                            <time dateTime={day.dateKey}>{day.dateLabel}</time>
-                            <span className="text-[11px] text-cream-muted font-normal print:text-gray-700">{getDayName(day.dateKey)}</span>
-                            {isKadirGecesi && (
-                              <span className="mt-1 px-1.5 py-0.5 text-[10px] font-semibold rounded bg-occasion-foreground/10 text-occasion-foreground border border-occasion-foreground/30 print:bg-transparent print:text-black print:border-gray-400">
-                                Kadir Gecesi
+                  return (
+                    <tr
+                      key={day.dateKey}
+                      className={`border-b print:border-gray-200 ${rowColor}`}
+                    >
+                      {isBayram ? (
+                        <td colSpan={8} className="py-3 text-center">
+                          <div className="sticky left-0 max-w-[calc(100vw-var(--page-left)-var(--page-right)-2px)] sm:static sm:max-w-none print:static print:max-w-none px-3 flex flex-col md:flex-row items-center justify-center gap-2 md:gap-6">
+                            <div className="flex items-center gap-2.5 text-gold-light print:text-black font-display font-bold text-base md:text-xl">
+                              <Candy className="size-5 md:size-6 shrink-0" aria-hidden="true" />
+                              <span>{day.dateLabel} {getDayName(day.dateKey)} - Ramazan Bayramı</span>
+                            </div>
+                            <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-gold/10 print:bg-transparent border border-gold/40 print:border-gray-400 rounded-full">
+                              <span className="text-gold print:text-black font-bold text-sm md:text-base">
+                                Bayram Namazı: {calculateBayramTime(day.times.Sunrise)}
                               </span>
-                            )}
+                            </div>
                           </div>
-                        </th>
-                        {prayerKeys.map((key) => (
-                          <td
-                            key={key}
-                            className={`px-0.5 sm:px-1.5 md:px-3 py-1.5 md:py-2.5 text-center font-mono ${cellColor}`}
-                          >
-                            {day.times[key]}
+                        </td>
+                      ) : (
+                        <>
+                          <td className={`calendar-sticky sticky print:static left-0 print:left-auto z-10 print:z-auto px-2 md:px-3 py-1.5 md:py-2.5 font-semibold ${labelColor} w-10 min-w-[2.5rem]`}>
+                            {String(dayOrder)}
                           </td>
-                        ))}
-                      </>
-                    )}
-                  </tr>
-                );
-              })}
+                          <th scope="row" className={`calendar-sticky sticky print:static left-10 print:left-auto z-10 print:z-auto px-2 md:px-3 py-2 md:py-2.5 text-left font-medium border-r print:border-gray-300 ${labelColor}`}>
+                            <div className="flex flex-col items-start leading-tight">
+                              <time dateTime={day.dateKey}>{day.dateLabel}</time>
+                              <span className="text-[11px] text-cream-muted font-normal print:text-gray-700">{getDayName(day.dateKey)}</span>
+                              {isKadirGecesi && (
+                                <span className="mt-1 px-1.5 py-0.5 text-[10px] font-semibold rounded bg-occasion-foreground/10 text-occasion-foreground border border-occasion-foreground/30 print:bg-transparent print:text-black print:border-gray-400">
+                                  Kadir Gecesi
+                                </span>
+                              )}
+                            </div>
+                          </th>
+                          {prayerKeys.map((key) => (
+                            <td
+                              key={key}
+                              className={`px-0.5 sm:px-1.5 md:px-3 py-1.5 md:py-2.5 text-center font-mono ${cellColor}`}
+                            >
+                              {day.times[key]}
+                            </td>
+                          ))}
+                        </>
+                      )}
+                    </tr>
+                  );
+                });
+              })()}
             </tbody>
           </table>
           </div>

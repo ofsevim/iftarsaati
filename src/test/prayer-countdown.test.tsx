@@ -148,6 +148,28 @@ describe("Imsakiye component states", () => {
     expect(screen.getByText(/Ramazan Bayramı/)).toBeInTheDocument();
     expect(screen.getByText(/Bayram Namazı: 07:08/)).toBeInTheDocument();
   });
+
+  it("numbers non-Bayram days sequentially without counting Bayram rows", () => {
+    render(
+      <Imsakiye
+        city={TURKEY_CITIES[0]}
+        todayKey="2026-03-19"
+        loading={false}
+        period={{
+          startDateKey: "2026-03-18",
+          kadirDateKey: null,
+          bayramDateKey: "2026-03-19",
+          days: [
+            { dateKey: "2026-03-18", dateLabel: "18 Mart", times: sampleTimes },
+            { dateKey: "2026-03-19", dateLabel: "19 Mart", times: sampleTimes },
+            { dateKey: "2026-03-20", dateLabel: "20 Mart", times: sampleTimes },
+          ],
+        }}
+      />
+    );
+    const firstColCells = screen.getAllByRole("cell").filter((el) => el.textContent === "1" || el.textContent === "2" || el.textContent === "3");
+    expect(firstColCells.map((el) => el.textContent)).toEqual(["1", "2"]);
+  });
 });
 
 describe("Widget page", () => {

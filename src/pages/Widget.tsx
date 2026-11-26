@@ -42,7 +42,10 @@ const Widget = () => {
   const [countdown, setCountdown] = useState<CountdownState>(INITIAL_COUNTDOWN);
 
   useEffect(() => {
-    if (!prayerTimes) return;
+    if (!prayerTimes) {
+      setCountdown(INITIAL_COUNTDOWN);
+      return;
+    }
     const update = () => {
       setCountdown(
         computeCountdown({

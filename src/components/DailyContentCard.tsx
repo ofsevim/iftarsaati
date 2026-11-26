@@ -77,6 +77,7 @@ const DailyContentCard = ({ dateKey }: DailyContentCardProps) => {
       });
     return () => {
       cancelled = true;
+      setAyahLoading(false);
     };
   }, [tab, ayah, currentDate, effectiveDateKey]);
 

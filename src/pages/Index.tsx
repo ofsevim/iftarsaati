@@ -95,6 +95,7 @@ const Index = () => {
   const widgetTriggerRef = useRef<HTMLButtonElement>(null);
   const widgetCloseRef = useRef<HTMLButtonElement>(null);
   const widgetCopyRef = useRef<HTMLButtonElement>(null);
+  const widgetCopiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [countdown, setCountdown] = useState<CountdownState>(INITIAL_COUNTDOWN);
   const [activePrayer, setActivePrayer] = useState<keyof PrayerTimes | null>(null);
   const [locating, setLocating] = useState(false);
@@ -145,7 +146,13 @@ const Index = () => {
     if (!widgetModalOpen) return;
     const trigger = widgetTriggerRef.current;
     widgetCloseRef.current?.focus();
-    return () => trigger?.focus();
+    return () => {
+      if (widgetCopiedTimerRef.current !== null) {
+        clearTimeout(widgetCopiedTimerRef.current);
+        widgetCopiedTimerRef.current = null;
+      }
+      trigger?.focus();
+    };
   }, [widgetModalOpen]);
 
   const [favoriteCities, setFavoriteCities] = useState<string[]>(() => {
@@ -206,21 +213,23 @@ const Index = () => {
 
   useEffect(() => {
     let cancelled = false;
+    const targetKey = `${selectedCity.name}:${dateKey}`;
 
     const loadReligiousDates = async () => {
       const period = await fetchUpcomingRamadanPeriod(selectedCity, new Date());
-      if (!cancelled) setRamadanData({ key: ramadanKey, period });
+      if (!cancelled) setRamadanData({ key: targetKey, period });
     };
 
     loadReligiousDates();
     return () => {
       cancelled = true;
     };
-  }, [selectedCity, dateKey, ramadanKey]);
+  }, [selectedCity, dateKey]);
 
   useEffect(() => {
     if (!prayerTimes) {
       setActivePrayer(null);
+      setCountdown(INITIAL_COUNTDOWN);
       return;
     }
 
@@ -727,7 +736,13 @@ const Index = () => {
                     if (navigator.clipboard?.writeText) {
                       await navigator.clipboard.writeText(code);
                       setWidgetCopied(true);
-                      setTimeout(() => setWidgetCopied(false), 2000);
+                      if (widgetCopiedTimerRef.current !== null) {
+                        clearTimeout(widgetCopiedTimerRef.current);
+                      }
+                      widgetCopiedTimerRef.current = setTimeout(() => {
+                        setWidgetCopied(false);
+                        widgetCopiedTimerRef.current = null;
+                      }, 2000);
                     }
                   } catch {
                     setWidgetCopied(false);
