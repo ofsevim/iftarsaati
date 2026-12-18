@@ -25,7 +25,9 @@ import {
   type CountdownTarget,
 } from "@/lib/prayer-countdown";
 import { normalizeForSearch } from "@/lib/utils";
+import { buildWidgetEmbedCode } from "@/lib/site";
 import { usePrayerDay } from "@/hooks/use-prayer-day";
+import { turkeyToday } from "@/lib/turkey-time";
 
 function safeStorageGet(key: string): string | null {
   try {
@@ -216,7 +218,7 @@ const Index = () => {
     const targetKey = `${selectedCity.name}:${dateKey}`;
 
     const loadReligiousDates = async () => {
-      const period = await fetchUpcomingRamadanPeriod(selectedCity, new Date());
+      const period = await fetchUpcomingRamadanPeriod(selectedCity, turkeyToday());
       if (!cancelled) setRamadanData({ key: targetKey, period });
     };
 
@@ -726,12 +728,12 @@ const Index = () => {
                 Aşağıdaki kodu web sitenizin dilediğiniz bölümüne ekleyerek canlı iftar sayacını sitenizde gösterebilirsiniz:
               </p>
               <div className="bg-muted p-3 rounded-xl border font-mono text-[11px] text-cream select-all break-all mb-4">
-                {`<iframe src="https://iftarsaati.netlify.app/widget?city=${encodeURIComponent(selectedCity.name)}" width="300" height="220" frameborder="0" style="border:none; overflow:hidden;" scrolling="no"></iframe>`}
+                {buildWidgetEmbedCode(selectedCity.name)}
               </div>
               <button
                 ref={widgetCopyRef}
                 onClick={async () => {
-                  const code = `<iframe src="https://iftarsaati.netlify.app/widget?city=${encodeURIComponent(selectedCity.name)}" width="300" height="220" frameborder="0" style="border:none; overflow:hidden;" scrolling="no"></iframe>`;
+                  const code = buildWidgetEmbedCode(selectedCity.name);
                   try {
                     if (navigator.clipboard?.writeText) {
                       await navigator.clipboard.writeText(code);

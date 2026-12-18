@@ -2,14 +2,14 @@ import { useMemo, useState, useRef, useEffect } from "react";
 import { BookOpen, Scroll } from "lucide-react";
 import { DAILY_DUAS, type DailyContentItem } from "@/data/daily-content";
 import { fetchDailyAyah, type AyahData } from "@/lib/quran-api";
-import { formatLocalDateKey } from "@/lib/prayer-countdown";
+import { msUntilNextTurkeyMidnight, turkeyDateKey, turkeyToday } from "@/lib/turkey-time";
 
 function parseDateKey(key: string): Date {
   const parts = key.split("-").map(Number);
   if (parts.length === 3 && parts.every(Number.isFinite)) {
     return new Date(parts[0], parts[1] - 1, parts[2]);
   }
-  return new Date();
+  return turkeyToday();
 }
 
 function getDailyIndex(now: Date, size: number): number {
@@ -33,7 +33,7 @@ interface DailyContentCardProps {
 }
 
 const DailyContentCard = ({ dateKey }: DailyContentCardProps) => {
-  const [internalDateKey, setInternalDateKey] = useState(() => formatLocalDateKey(new Date()));
+  const [internalDateKey, setInternalDateKey] = useState(() => turkeyDateKey());
   const effectiveDateKey = dateKey || internalDateKey;
   const currentDate = useMemo(() => parseDateKey(effectiveDateKey), [effectiveDateKey]);
 
@@ -46,11 +46,9 @@ const DailyContentCard = ({ dateKey }: DailyContentCardProps) => {
     if (dateKey) return;
     let timerId: ReturnType<typeof setTimeout>;
     const scheduleMidnight = () => {
-      const now = new Date();
-      const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 1);
-      const ms = Math.max(1000, nextMidnight.getTime() - now.getTime());
+      const ms = msUntilNextTurkeyMidnight() + 1000;
       timerId = setTimeout(() => {
-        setInternalDateKey(formatLocalDateKey(new Date()));
+        setInternalDateKey(turkeyDateKey());
         scheduleMidnight();
       }, ms);
     };

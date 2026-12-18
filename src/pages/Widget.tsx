@@ -38,7 +38,7 @@ const Widget = () => {
     return () => document.body.classList.remove("widget-mode");
   }, []);
 
-  const { prayerTimes, tomorrowFajr, isRamadan, loading } = usePrayerDay(city);
+  const { prayerTimes, tomorrowFajr, isRamadan, loading } = usePrayerDay(city, { prefetchMonth: false });
   const [countdown, setCountdown] = useState<CountdownState>(INITIAL_COUNTDOWN);
 
   useEffect(() => {

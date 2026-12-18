@@ -61,6 +61,36 @@ describe("offline prayer data", () => {
     expect(cached?.data.Maghrib).toBe("18:00");
   });
 
+  it("prunes every expired cache entry, including consecutive ones", async () => {
+    const expiredTs = Date.now() - 30 * 24 * 60 * 60 * 1000;
+    for (const day of ["01", "02", "03", "04"]) {
+      localStorage.setItem(`daily_Ankara_${day}-09-2026`, JSON.stringify({ data: times, ts: expiredTs }));
+    }
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ data: [{
+        date: { gregorian: { year: "2026", month: { number: 10 }, day: "11" } },
+        timings: times,
+      }] }),
+    }));
+
+    await fetchMonthlyPrayerTimes(city, new Date(2026, 9, 11), new Date(2026, 9, 11));
+
+    const leftovers = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i))
+      .filter((key) => key?.startsWith("daily_Ankara_"));
+    expect(leftovers).toEqual([]);
+  });
+
+  it("does not retry a client error that retrying cannot fix", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 400, text: async () => "" });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = fetchMonthlyPrayerTimes(city, new Date(2026, 9, 12), new Date(2026, 9, 12));
+    await vi.runAllTimersAsync();
+    expect(await result).toEqual([]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("omits hijri metadata instead of producing NaN when hijri data is missing", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
       ok: true,

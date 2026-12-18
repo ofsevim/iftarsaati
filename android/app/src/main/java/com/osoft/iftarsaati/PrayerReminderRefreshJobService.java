@@ -16,6 +16,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.Calendar;
+import java.util.TimeZone;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -72,7 +73,8 @@ public class PrayerReminderRefreshJobService extends JobService {
         double lng = config.getDouble("lng");
         String city = config.getString("city");
         JSONObject minutes = config.getJSONObject("minutes");
-        Calendar today = Calendar.getInstance();
+        // Aladhan vakitleri Türkiye saatidir; cihaz başka saat dilimindeyse alarm kaymasın.
+        Calendar today = Calendar.getInstance(TimeZone.getTimeZone("Europe/Istanbul"));
         today.set(Calendar.HOUR_OF_DAY, 0);
         today.set(Calendar.MINUTE, 0);
         today.set(Calendar.SECOND, 0);

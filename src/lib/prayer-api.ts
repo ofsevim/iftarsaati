@@ -1,4 +1,5 @@
 import { PrayerTimes, City } from "@/data/cities";
+import { turkeyMinutesOfDay, turkeyToday } from "@/lib/turkey-time";
 
 export interface HijriDateInfo {
   year: number;
@@ -52,9 +53,14 @@ function prunePrayerCache(forceOldest = false): void {
     const now = Date.now();
     const candidates: { key: string; ts: number }[] = [];
 
+    // Döngü içinde removeItem çağrısı indeksleri kaydırıp anahtar atlatır; önce anahtarları topla.
+    const keys: string[] = [];
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
-      if (!key || !CACHE_PREFIXES.some((prefix) => key.startsWith(prefix))) continue;
+      if (key && CACHE_PREFIXES.some((prefix) => key.startsWith(prefix))) keys.push(key);
+    }
+
+    for (const key of keys) {
 
       try {
         const raw = localStorage.getItem(key);
@@ -233,6 +239,11 @@ async function fetchWithRetry(url: string, retries = 3): Promise<Response> {
       // Başarısız yanıtın body'sini tüket (bağlantı havuzunu serbest bırak)
       try { await response.text(); } catch { /* ignore */ }
       lastError = new Error(`HTTP ${response.status}`);
+
+      // 4xx (408/429 hariç) tekrar denemeyle düzelmez; kullanıcıyı boşuna bekletme.
+      if (response.status >= 400 && response.status < 500 && response.status !== 408 && response.status !== 429) {
+        break;
+      }
     } catch (error) {
       if (timeoutId) clearTimeout(timeoutId);
       lastError = error;
@@ -392,7 +403,7 @@ const inFlightDailyRequests = new Map<string, Promise<PrayerTimesWithMeta | null
 
 export async function fetchUpcomingRamadanPeriod(
   city: City,
-  referenceDate: Date = new Date()
+  referenceDate: Date = turkeyToday()
 ): Promise<RamadanPeriod | null> {
   const refYear = referenceDate.getFullYear();
   const referenceKey = formatDateKey(referenceDate);
@@ -537,7 +548,7 @@ export async function fetchUpcomingRamadanPeriod(
 }
 
 export async function fetchPrayerTimes(city: City): Promise<PrayerTimesWithMeta | null> {
-  return fetchPrayerTimesForDate(city, new Date());
+  return fetchPrayerTimesForDate(city, turkeyToday());
 }
 
 /**
@@ -685,7 +696,7 @@ export function findNearestCity(
 }
 
 export function getCurrentPrayer(times: PrayerTimes, now: Date = new Date()): keyof PrayerTimes | null {
-  const currentMinutes = now.getHours() * 60 + now.getMinutes();
+  const currentMinutes = turkeyMinutesOfDay(now);
 
   const prayerOrder: (keyof PrayerTimes)[] = [
     "Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha"

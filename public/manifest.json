@@ -4,8 +4,8 @@
   "description": "Vakt-i Şerif: 81 il için güncel namaz vakitleri, iftar saati ve Ramazan imsakiyesi",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0f1419",
-  "theme_color": "#c9a961",
+  "background_color": "#0c121d",
+  "theme_color": "#0c121d",
   "orientation": "portrait-primary",
   "icons": [
     {

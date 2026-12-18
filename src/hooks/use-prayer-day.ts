@@ -6,10 +6,12 @@ import {
   fetchMonthlyPrayerTimes,
   type PrayerTimesWithMeta,
 } from "@/lib/prayer-api";
-
-function localDateKey(date: Date): string {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-}
+import {
+  addCalendarDays,
+  msUntilNextTurkeyMidnight,
+  turkeyDateKey,
+  turkeyToday,
+} from "@/lib/turkey-time";
 
 type PrayerDay = {
   key: string;
@@ -17,18 +19,22 @@ type PrayerDay = {
   tomorrowFajr: string | null;
 };
 
-export function usePrayerDay(city: City) {
-  const [dateKey, setDateKey] = useState(() => localDateKey(new Date()));
+/**
+ * @param options.prefetchMonth Çevrimdışı kullanım için önümüzdeki 30 günü önbelleğe alır.
+ *   Üçüncü taraf sitelere gömülen widget'ta kapatılır: her ziyaretçi için fazladan
+ *   1-2 aylık takvim isteği atmak gereksiz yük ve kota tüketimidir.
+ */
+export function usePrayerDay(city: City, options: { prefetchMonth?: boolean } = {}) {
+  const prefetchMonth = options.prefetchMonth ?? true;
+  const [dateKey, setDateKey] = useState(() => turkeyDateKey());
   const [day, setDay] = useState<PrayerDay | null>(null);
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
     const refreshDate = () => {
       const now = new Date();
-      setDateKey(localDateKey(now));
-      const nextMidnight = new Date(now);
-      nextMidnight.setHours(24, 0, 0, 0);
-      timer = setTimeout(refreshDate, Math.max(1, nextMidnight.getTime() - now.getTime()));
+      setDateKey(turkeyDateKey(now));
+      timer = setTimeout(refreshDate, msUntilNextTurkeyMidnight(now));
     };
     const refreshWhenVisible = () => {
       if (!document.hidden) {
@@ -49,8 +55,7 @@ export function usePrayerDay(city: City) {
   const key = `${city.name}:${dateKey}`;
   useEffect(() => {
     let cancelled = false;
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
+    const tomorrow = addCalendarDays(turkeyToday(), 1);
 
     Promise.all([fetchPrayerTimes(city), fetchPrayerTimesForDate(city, tomorrow)])
       .then(([times, nextDay]) => {
@@ -67,14 +72,13 @@ export function usePrayerDay(city: City) {
   }, [city, dateKey, key]);
 
   useEffect(() => {
-    const start = new Date();
-    start.setHours(0, 0, 0, 0);
-    const end = new Date(start);
-    end.setDate(end.getDate() + 30);
+    if (!prefetchMonth) return;
+    const start = turkeyToday();
+    const end = addCalendarDays(start, 30);
     void fetchMonthlyPrayerTimes(city, start, end).catch((error) => {
       console.warn("Çevrimdışı takvim önbelleğe alınamadı:", error);
     });
-  }, [city, dateKey]);
+  }, [city, dateKey, prefetchMonth]);
 
   const currentDay = day?.key === key ? day : null;
   return {

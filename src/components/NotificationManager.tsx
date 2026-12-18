@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { Bell, BellOff, X, BellRing } from "lucide-react";
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { fetchPrayerTimesForDate, type PrayerTimesWithMeta } from "@/lib/prayer-api";
-import { formatLocalDateKey, parsePrayerTimeOnDate } from "@/lib/prayer-countdown";
+import { parsePrayerTimeOnDate } from "@/lib/prayer-countdown";
+import { addCalendarDays, turkeyDateKey, turkeyToday } from "@/lib/turkey-time";
+import { showWebNotification } from "@/lib/web-notification";
 import type { City, PrayerTimes } from "@/data/cities";
 import { PRAYER_LABELS } from "@/data/cities";
 
@@ -169,12 +171,12 @@ async function buildNotifications(
   isRamadan: boolean | undefined
 ): Promise<ScheduledNotification[]> {
   const notifications: ScheduledNotification[] = [];
-  const now = new Date();
+  const now = Date.now();
+  const today = turkeyToday();
   const keys = Object.keys(PRAYER_LABELS) as (keyof PrayerTimes)[];
 
   for (let i = 0; i < 7; i++) {
-    const dayDate = new Date(now);
-    dayDate.setDate(now.getDate() + i);
+    const dayDate = addCalendarDays(today, i);
 
     let times: PrayerTimes | undefined | null = todayTimes;
     if (i > 0) {
@@ -201,7 +203,7 @@ async function buildNotifications(
       }
 
       const triggerAt = prayerDate.getTime() - mins * 60 * 1000;
-      if (triggerAt <= now.getTime()) {
+      if (triggerAt <= now) {
         continue;
       }
 
@@ -257,17 +259,15 @@ async function scheduleNotifications(
     }
 
     const timerId = window.setTimeout(() => {
-      try {
-        new Notification(notification.title, {
-          body: notification.body,
-          icon: "/icon-192.png",
-          badge: "/favicon-48.png",
-          tag: `${notification.id}-${notification.triggerAt}`,
-          requireInteraction: true,
-        });
-      } catch (error) {
+      showWebNotification(notification.title, {
+        body: notification.body,
+        icon: "/icon-192.png",
+        badge: "/favicon-48.png",
+        tag: `${notification.id}-${notification.triggerAt}`,
+        requireInteraction: true,
+      }).catch((error) => {
         console.error("Web bildirimi gösterilemedi:", error);
-      }
+      });
     }, delay);
 
     webTimerIds.push(timerId);
@@ -295,17 +295,15 @@ async function sendTestNotification() {
   }
   webTestTimerId = window.setTimeout(() => {
     webTestTimerId = null;
-    try {
-      new Notification("Vakt-i Şerif Test", {
-        body: "Bildirimler çalışıyor. Ayarlı web bildirimleri de bu yolla tetiklenecek.",
-        icon: "/icon-192.png",
-        badge: "/favicon-48.png",
-        tag: "web-test-notification",
-        requireInteraction: true,
-      });
-    } catch (error) {
+    showWebNotification("Vakt-i Şerif Test", {
+      body: "Bildirimler çalışıyor. Ayarlı web bildirimleri de bu yolla tetiklenecek.",
+      icon: "/icon-192.png",
+      badge: "/favicon-48.png",
+      tag: "web-test-notification",
+      requireInteraction: true,
+    }).catch((error) => {
       console.error("Web test bildirimi gösterilemedi:", error);
-    }
+    });
   }, 3000);
 }
 
@@ -441,7 +439,7 @@ const NotificationManager = ({ prayerTimes, city, isRamadan }: NotificationManag
     const renew = () => {
       const epoch = ++scheduleEpoch;
       const isCurrent = () => !cancelled && epoch === scheduleEpoch;
-      lastScheduledDateRef.current = formatLocalDateKey(new Date());
+      lastScheduledDateRef.current = turkeyDateKey();
       lastRenewAtRef.current = Date.now();
       scheduleNotifications(pref, city, prayerTimes, isRamadan, isCurrent)
         .then((count) => {
@@ -456,7 +454,7 @@ const NotificationManager = ({ prayerTimes, city, isRamadan }: NotificationManag
     const refreshTimer = window.setInterval(renew, 24 * 60 * 60 * 1000);
     const refreshWhenVisible = () => {
       if (document.hidden) return;
-      const todayKey = formatLocalDateKey(new Date());
+      const todayKey = turkeyDateKey();
       const elapsed = Date.now() - lastRenewAtRef.current;
       if (todayKey !== lastScheduledDateRef.current || elapsed >= 60 * 60 * 1000) {
         renew();

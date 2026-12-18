@@ -6,6 +6,8 @@ import {
   type DailyPrayerTimes,
   type RamadanPeriod,
 } from "@/lib/prayer-api";
+import { SITE_URL } from "@/lib/site";
+import { turkeyDateKey, turkeyToday } from "@/lib/turkey-time";
 
 interface ImsakiyeProps {
   city: City;
@@ -34,7 +36,7 @@ const Imsakiye = ({ city, period: propPeriod, loading: propLoading, todayKey }: 
 
     const load = async () => {
       setInternalLoading(true);
-      const data = await fetchUpcomingRamadanPeriod(city, new Date());
+      const data = await fetchUpcomingRamadanPeriod(city, turkeyToday());
       if (!cancelled) {
         setInternalPeriod(data);
         setInternalLoading(false);
@@ -53,8 +55,7 @@ const Imsakiye = ({ city, period: propPeriod, loading: propLoading, todayKey }: 
 
   const todayStr = useMemo(() => {
     if (todayKey) return todayKey;
-    const today = new Date();
-    return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+    return turkeyDateKey();
   }, [todayKey]);
 
   const prayerKeys: (keyof PrayerTimes)[] = ["Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha"];
@@ -81,7 +82,7 @@ const Imsakiye = ({ city, period: propPeriod, loading: propLoading, todayKey }: 
 
   const handleShare = () => {
     const year = period?.startDateKey.slice(0, 4) ?? "";
-    const text = `${city.name} ${year} Ramazan İmsakiyesi ve İftar Vakitleri: https://iftarsaati.netlify.app/`;
+    const text = `${city.name} ${year} Ramazan İmsakiyesi ve İftar Vakitleri: ${SITE_URL}/`;
     window.open(
       `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`,
       "_blank",
